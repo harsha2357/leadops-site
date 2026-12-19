@@ -1,0 +1,6 @@
+# Local demo data and Python cache
+demo/*.sqlite3
+__pycache__/
+*.py[cod]
+.env
+.venv/
