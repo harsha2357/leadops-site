@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeadOps | Local demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182235;font:16px system-ui,sans-serif}main{max-width:850px;margin:5vh auto;padding:24px}header{margin-bottom:32px}.eyebrow{color:#5147d9;font-weight:700}h1{font-size:clamp(2rem,5vw,3rem);margin:.25em 0}p{color:#59677d;line-height:1.5}.panel{background:white;border:1px solid #e1e6ef;border-radius:16px;padding:24px;margin:20px 0}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{flex:1;min-width:180px;font-weight:600}input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #bbc5d5;border-radius:8px;font:inherit}button{padding:12px 18px;border:0;border-radius:8px;background:#5147d9;color:white;font:inherit;cursor:pointer}ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #e8ecf3}.tag{color:#5147d9;font-weight:700}#message{min-height:1.5em}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">LeadOps / LOCAL DEMO</div><h1>Keep leads in view.</h1><p>A small full-stack demonstration. Data stays in a local SQLite database on this computer. Use sample data only.</p></header>
+<section class="panel"><h2>Add a lead</h2><form id="lead-form"><label>Name<input name="name" required maxlength="100"></label><label>Company<input name="company" required maxlength="100"></label><button>Add lead</button></form><p id="message" role="status"></p></section>
+<section class="panel"><h2>Leads</h2><p id="empty">No leads yet. Add a sample lead above.</p><ul id="leads"></ul></section>
+</main><script>
+const form = document.querySelector('#lead-form');
+const list = document.querySelector('#leads');
+const message = document.querySelector('#message');
+async function loadLeads() {
+  const response = await fetch('/api/leads');
+  if (!response.ok) throw new Error('Could not load leads.');
+  const leads = await response.json();
+  list.replaceChildren();
+  document.querySelector('#empty').hidden = leads.length > 0;
+  for (const lead of leads) {
+    const item = document.createElement('li');
+    const details = document.createElement('span');
+    details.textContent = lead.name + ' — ' + lead.company;
+    const status = document.createElement('span');
+    status.className = 'tag';
+    status.textContent = lead.status;
+    item.append(details, status);
+    list.append(item);
+  }
+}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  message.textContent = '';
+  const data = Object.fromEntries(new FormData(form));
+  try {
+    const response = await fetch('/api/leads', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not add lead.');
+    form.reset();
+    await loadLeads();
+    message.textContent = 'Lead added.';
+  } catch (error) { message.textContent = error.message; }
+});
+loadLeads().catch(error => { message.textContent = error.message; });
+</script></body></html>
